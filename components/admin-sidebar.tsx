@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Search,
   Building2,
   Users,
   Clock,
@@ -269,154 +270,32 @@ const data = {
   ],
 };
 
-export function AdminSidebar({
-  ...props
-}: React.ComponentProps<typeof Sidebar>) {
-  const pathname = usePathname();
-  const { user, logout, refreshProfile } = useAuth();
-  const router = useRouter();
-  const { setOpenMobile } = useSidebar();
-
-  useEffect(() => {
-    if (user?.id) {
-      refreshProfile?.();
-    }
-  }, [user?.id, refreshProfile]);
-
-  return (
-    <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
-              <Link href="/admin/dashboard" onClick={() => setOpenMobile(false)}>
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-blue-600 text-white">
-                  <Building2 className="size-4" />
-                </div>
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">HRM System</span>
-                  <span className="truncate text-xs">Admin Panel</span>
-                </div>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Navigation</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {data.navMain.map((item) => {
-                if (item.items) {
-                  return (
-                    <Collapsible
-                      key={item.title}
-                      asChild
-                      defaultOpen
-                      className="group/collapsible"
-                    >
-                      <SidebarMenuItem>
-                        <CollapsibleTrigger asChild>
-                          <SidebarMenuButton tooltip={item.title}>
-                            <item.icon />
-                            <span>{item.title}</span>
-                            <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-                          </SidebarMenuButton>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent>
-                          <SidebarMenuSub>
-                            {item.items.map((subItem) => (
-                              <SidebarMenuSubItem key={subItem.title}>
-                                <SidebarMenuSubButton
-                                  asChild
-                                  isActive={pathname === subItem.url}
-                                >
-                                  <Link href={subItem.url} onClick={() => setOpenMobile(false)}>
-                                    <subItem.icon />
-                                    <span>{subItem.title}</span>
-                                  </Link>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
-                            ))}
-                          </SidebarMenuSub>
-                        </CollapsibleContent>
-                      </SidebarMenuItem>
-                    </Collapsible>
-                  );
-                }
-                return (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton
-                      asChild
-                      tooltip={item.title}
-                      isActive={pathname === item.url}
-                    >
-                      <Link href={item.url} onClick={() => setOpenMobile(false)}>
-                        <item.icon />
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
-      <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton
-                  size="lg"
-                  className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-                >
-                  <Avatar className="h-8 w-8 rounded-full">
-                    {user?.profilePicture && (
-                      <Image
-                        src={user.profilePicture}
-                        alt={user?.name || user?.fullName || "User"}
-                        width={32}
-                        height={32}
-                        className="rounded-full object-cover"
-                        unoptimized
-                      />
-                    )}
-                    <AvatarFallback className="rounded-full bg-blue-100 text-blue-700">
-                      {(user?.name || user?.fullName)?.split(' ').map((n: string) => n[0]).join('').toUpperCase() || "A"}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-semibold">
-                      {user?.name || user?.fullName || "Admin"}
-                    </span>
-                    <span className="truncate text-xs">{user?.email || "admin@example.com"}</span>
-                  </div>
-                  <ChevronUp className="ml-auto size-4" />
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg"
-                side="top"
-                align="end"
-                sideOffset={4}
-              >
-                <DropdownMenuItem onClick={() => router.push("/admin/dashboard")}>
-                  <Settings className="mr-2 h-4 w-4" />
-                  Settings
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => logout()}>
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Log out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
-      <SidebarRail />
-    </Sidebar>
-  );
+type NavEntry={title:string;url:string;icon:typeof Home};
+const navigation:NavEntry[]=data.navMain.flatMap<NavEntry>(item=>item.items?item.items:item.url?[{title:item.title,url:item.url,icon:item.icon}]:[]);
+const groupIcons:Record<string,typeof Home>={'People':Users,'Time & leave':Clock,'HR operations':ListChecks,'Payroll':CreditCard,'Reports':BarChart3,'Projects':FolderKanban,'Clients & leads':Briefcase};
+const groups=['People','Time & leave','HR operations','Payroll','Reports','Projects','Clients & leads'];
+function groupFor(url:string){
+  if(/report|coverage|recorded-birthdays|first-recorded-joiners|population-review|leave-utilization|department-workforce|performance-results/.test(url))return 'Reports';
+  if(/payroll/.test(url))return 'Payroll';
+  if(/attendance|daily-work|leave/.test(url))return 'Time & leave';
+  if(/projects|kanban|admin\/tasks/.test(url))return 'Projects';
+  if(/clients|leads/.test(url))return 'Clients & leads';
+  if(/hr-tasks|hr-task|hr-letters|documents|policies|reviews|onboarding|offboarding/.test(url))return 'HR operations';
+  return 'People';
+}
+export function AdminSidebar({...props}:React.ComponentProps<typeof Sidebar>){
+ const pathname=usePathname(),{user,logout,refreshProfile}=useAuth(),router=useRouter(),{setOpenMobile}=useSidebar(),[search,setSearch]=useState('');
+ useEffect(()=>{if(user?.id)refreshProfile?.();},[user?.id,refreshProfile]);
+ const activeUrl=navigation.filter(item=>pathname===item.url||pathname.startsWith(item.url+'/')).sort((a,b)=>b.url.length-a.url.length)[0]?.url;
+ const sections=useMemo(()=>groups.map(title=>({title,items:navigation.filter(item=>item.url!=='/admin/dashboard'&&groupFor(item.url)===title&&(!search.trim()||(item.title+' '+title).toLowerCase().includes(search.trim().toLowerCase())))})).filter(group=>group.items.length),[search]);
+ return <Sidebar collapsible="icon" className="workspace-sidebar" {...props}>
+  <SidebarHeader className="workspace-brand"><SidebarMenu><SidebarMenuItem><SidebarMenuButton size="lg" asChild><Link prefetch={false} href="/admin/dashboard" onClick={()=>setOpenMobile(false)}><span className="workspace-brand-mark"><Building2 size={21}/></span><span className="grid flex-1 text-left"><strong>HRM</strong><span className="workspace-brand-caption">People & operations</span></span></Link></SidebarMenuButton></SidebarMenuItem></SidebarMenu></SidebarHeader>
+  <SidebarContent><div className="workspace-nav-search group-data-[collapsible=icon]:hidden"><Search size={15}/><input aria-label="Search navigation" placeholder="Find a page…" value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button onClick={()=>setSearch('')} aria-label="Clear navigation search">×</button>}</div>
+   <SidebarGroup className="workspace-nav"><SidebarGroupContent><SidebarMenu><SidebarMenuItem><SidebarMenuButton asChild isActive={pathname==='/admin/dashboard'} tooltip="Dashboard"><Link prefetch={false} href="/admin/dashboard" onClick={()=>setOpenMobile(false)}><Home/><span>Dashboard</span></Link></SidebarMenuButton></SidebarMenuItem></SidebarMenu>
+    <p className="workspace-nav-label group-data-[collapsible=icon]:hidden">Workspace</p>
+    <SidebarMenu>{sections.map(group=>{const GroupIcon=groupIcons[group.title];return <Collapsible key={group.title+':'+(search?'search':'browse')} defaultOpen={!!search||group.items.some(item=>item.url===activeUrl)} className="group/nav-section"><SidebarMenuItem><CollapsibleTrigger asChild><SidebarMenuButton tooltip={group.title}><GroupIcon/><span>{group.title}</span><ChevronRight className="ml-auto transition-transform group-data-[state=open]/nav-section:rotate-90"/></SidebarMenuButton></CollapsibleTrigger><CollapsibleContent><SidebarMenuSub>{group.items.map(item=><SidebarMenuSubItem key={item.url}><SidebarMenuSubButton asChild isActive={activeUrl===item.url}><Link prefetch={false} href={item.url} onClick={()=>setOpenMobile(false)}><span>{item.title.trim()}</span></Link></SidebarMenuSubButton></SidebarMenuSubItem>)}</SidebarMenuSub></CollapsibleContent></SidebarMenuItem></Collapsible>;})}</SidebarMenu>
+    {search&&!sections.length&&<div className="workspace-nav-empty">No pages match “{search}”.<button onClick={()=>setSearch('')}>Show all pages</button></div>}
+   </SidebarGroupContent></SidebarGroup></SidebarContent>
+  <SidebarFooter className="workspace-profile"><SidebarMenu><SidebarMenuItem><DropdownMenu><DropdownMenuTrigger asChild><SidebarMenuButton size="lg"><Avatar className="size-9"><AvatarFallback className="bg-emerald-50 text-emerald-800">{(user?.name||user?.fullName||'Admin').split(' ').map((n:string)=>n[0]).slice(0,2).join('').toUpperCase()}</AvatarFallback>{user?.profilePicture&&<Image src={user.profilePicture} alt="" width={36} height={36} className="absolute rounded-full object-cover" unoptimized/>}</Avatar><span className="grid flex-1 text-left group-data-[collapsible=icon]:hidden"><strong className="truncate text-sm font-medium">{user?.name||user?.fullName||'Admin'}</strong><span className="truncate text-xs text-muted-foreground">{user?.email}</span></span><ChevronUp className="ml-auto size-4"/></SidebarMenuButton></DropdownMenuTrigger><DropdownMenuContent side="top" align="end" className="w-60"><DropdownMenuItem onClick={()=>router.push('/admin/dashboard')}><Settings size={15}/>Dashboard</DropdownMenuItem><DropdownMenuItem onClick={()=>logout()}><LogOut size={15}/>Sign out</DropdownMenuItem></DropdownMenuContent></DropdownMenu></SidebarMenuItem></SidebarMenu></SidebarFooter><SidebarRail/>
+ </Sidebar>;
 }

@@ -63,8 +63,9 @@ export function Header({ breadcrumbs }: PageHeaderProps) {
       </div>
       <div className="flex items-center gap-4">
         {user?.id&&["admin","manager","employee"].includes(user.role)&&<PolicyChangeAlert key={user.id}/>}<CorrectionLink /><AttendanceClockAlerts/>
-        {user?.id&&["admin","manager","employee","hr"].includes(user.role)&&<a href="/probation-feedback" className="text-sm underline">My probation feedback</a>}{user?.role === 'admin' && <a href="/admin/probation" className="text-sm underline">Probation</a>}
+        {user?.id&&["admin","manager","employee","hr"].includes(user.role)&&<details className="workspace-header-tools"><summary>Workspace tools</summary><div>        {user?.id&&["admin","manager","employee","hr"].includes(user.role)&&<a href="/probation-feedback" className="text-sm underline">My probation feedback</a>}{user?.role === 'admin' && <a href="/admin/probation" className="text-sm underline">Probation</a>}
         {user?.role === 'admin' && <a href="/admin/organization" className="text-sm underline">Organization</a>}
+</div></details>}
         {user && (
           <span className="hidden md:inline text-sm text-muted-foreground">
             {user.email}
@@ -75,6 +76,7 @@ export function Header({ breadcrumbs }: PageHeaderProps) {
           size="sm"
           className="flex items-center gap-2"
           onClick={handleSignOut}
+          aria-label="Sign out"
         >
           <LogOut className="h-4 w-4" />
           <span className="hidden sm:inline">Sign out</span>

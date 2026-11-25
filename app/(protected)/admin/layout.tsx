@@ -87,7 +87,7 @@ export default function AdminLayout({
   }
 
   return (
-    <SidebarProvider>
+    <SidebarProvider className="admin-workspace">
       <AdminSidebar />
       <SidebarInset>{children}</SidebarInset>
     </SidebarProvider>

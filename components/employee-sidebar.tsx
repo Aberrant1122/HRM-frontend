@@ -112,7 +112,7 @@ const data = {
       ],
     },
     {
-      title: "My Tasks",
+      title: "Legacy tasks",
       url: "/employee/tasks",
       icon: ListChecks,
     },
@@ -235,6 +235,11 @@ export function EmployeeSidebar({
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
+      <nav className="mx-3 mt-3 grid gap-2 rounded-xl border p-3 text-sm group-data-[collapsible=icon]:hidden" aria-label="Anka workspaces">
+       <strong>Anka People</strong>
+       <a href="https://anka-os.vercel.app/" target="_blank" rel="noreferrer">Project Work &amp; Sales ↗</a>
+       <a href="https://anka-diversify-os-production.up.railway.app/" target="_blank" rel="noreferrer">Diversify ↗</a>
+      </nav>
         {/* Debug info - remove after testing */}
         {process.env.NODE_ENV === 'development' && (
           <div className="px-3 py-1 text-xs text-gray-500">

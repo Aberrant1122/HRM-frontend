@@ -67,18 +67,13 @@ const data = {
       icon: Home,
     },
     {
-      title: "Task Management",
+      title: "Legacy tasks",
       icon: ListChecks,
       items: [
         {
           title: "All Tasks",
           url: "/manager/tasks/all-tasks",
           icon: ListChecks,
-        },
-        {
-          title: "Add Task",
-          url: "/manager/tasks/add",
-          icon: SquarePlus,
         },
         {
           title: "Manage Tasks",
@@ -88,7 +83,7 @@ const data = {
       ],
     },
     {
-      title: "Projects",
+      title: "Legacy projects",
       icon: FolderKanban,
       items: [
         {
@@ -153,6 +148,11 @@ export function ManagerSidebar({
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
+      <nav className="mx-3 mt-3 grid gap-2 rounded-xl border p-3 text-sm group-data-[collapsible=icon]:hidden" aria-label="Anka workspaces">
+       <strong>Anka People</strong>
+       <a href="https://anka-os.vercel.app/" target="_blank" rel="noreferrer">Project Work &amp; Sales ↗</a>
+       <a href="https://anka-diversify-os-production.up.railway.app/" target="_blank" rel="noreferrer">Diversify ↗</a>
+      </nav>
         {/* Professional Switcher Design */}
         {isEmployeeWithManagerRole && (
           <SidebarGroup className="py-2 px-2 mt-2">

@@ -22,18 +22,7 @@ const EMPLOYMENT_TYPES = [
   "permanent",
   "contract",
   "internship",
-  "terminated",
-  "probation",
-] as const;
-
-const TEAMS = [
-  "Royal Executive Limo (REL)",
-  "MTM",
-  "XCEL HVAC",
-  "Ankadiversify",
-  "ADS",
-  "Team C2",
-];
+ ] as const;
 
 type WorkInfoFormValues = {
   employeeId: string;
@@ -103,21 +92,7 @@ export function WorkInformationForm({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Reporting Manager */}
-          <div className="space-y-2">
-            <Label htmlFor="reportingManager">Reporting Manager</Label>
-            <Input
-              id="reportingManager"
-              value={formData.reportingManager}
-              onChange={(e) => onInputChange("reportingManager", e.target.value)}
-              placeholder="Enter manager name"
-              className={fieldHasError("reportingManager") ? "border-red-500" : ""}
-            />
-            {fieldHasError("reportingManager") && (
-              <p className="text-red-500 text-sm">{errors.reportingManager?.message}</p>
-            )}
-          </div>
-
+          <p className="text-sm text-muted-foreground">Set the official manager and department in Organization after saving. App permissions are reviewed separately.</p>
           {/* Employment Type */}
           <div className="space-y-2">
             <Label>Employment Type *</Label>
@@ -151,7 +126,7 @@ export function WorkInformationForm({
           <div className="space-y-2">
             <Label htmlFor="salary">Monthly Salary (Rs)</Label>
             <Input
-              id="salary"
+              id="salary" min="0" step="0.01"
               type="number"
               value={formData.salary}
               onChange={(e) => onInputChange("salary", e.target.value)}
@@ -199,28 +174,6 @@ export function WorkInformationForm({
             )}
           </div>
 
-          {/* Team */}
-          <div className="space-y-2">
-            <Label htmlFor="team">Team</Label>
-            <Select
-              onValueChange={(value) => onInputChange("team", value)}
-              value={formData.team}
-            >
-              <SelectTrigger className={fieldHasError("team") ? "border-red-500" : ""}>
-                <SelectValue placeholder="Select team" />
-              </SelectTrigger>
-              <SelectContent>
-                {TEAMS.map((team) => (
-                  <SelectItem key={team} value={team}>
-                    {team}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {fieldHasError("team") && (
-              <p className="text-red-500 text-sm">{errors.team?.message}</p>
-            )}
-          </div>
         </div>
       </CardContent>
     </Card>

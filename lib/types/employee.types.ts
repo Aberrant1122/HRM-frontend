@@ -147,7 +147,7 @@ export interface InviteEmployeeBody {
   reportingManager: string;
   probationEndDate: string;
   employmentStatus: string;
-  salary: number;
+  salary: number | null;
   designation: string;
   team: string;
 }
@@ -155,7 +155,7 @@ export interface InviteEmployeeBody {
 export interface InviteEmployeeResponse {
   message: string;
   userId: number;
-  resetToken: string;
+  delivery?: "accepted" | "failed";
 }
 
 export interface EmployeeInfoResponse {

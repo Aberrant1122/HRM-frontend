@@ -1,4 +1,5 @@
 "use client";
+import {PairEmployee} from "@/components/people-summary"
 import Link from "next/link";
 import {EmployeeArchive} from "@/components/employee-archive";
 import {LeavePolicyProfile} from "@/components/leave-policy-profile";
@@ -429,6 +430,7 @@ export default function EmployeeDetailsPage() {
         ]}
       />
       <div className="flex flex-1 flex-col gap-4 p-4">
+        <PairEmployee key={employee.id} id={employee.id}/>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button

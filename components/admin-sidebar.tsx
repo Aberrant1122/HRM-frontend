@@ -272,14 +272,14 @@ const data = {
 
 type NavEntry={title:string;url:string;icon:typeof Home};
 const navigation:NavEntry[]=data.navMain.flatMap<NavEntry>(item=>item.items?item.items:item.url?[{title:item.title,url:item.url,icon:item.icon}]:[]);
-const groupIcons:Record<string,typeof Home>={'People':Users,'Time & leave':Clock,'HR operations':ListChecks,'Payroll':CreditCard,'Reports':BarChart3,'Projects':FolderKanban,'Clients & leads':Briefcase};
-const groups=['People','Time & leave','HR operations','Payroll','Reports','Projects','Clients & leads'];
+const groupIcons:Record<string,typeof Home>={'People':Users,'Time & leave':Clock,'HR operations':ListChecks,'Payroll':CreditCard,'Reports':BarChart3,'Legacy delivery':FolderKanban};
+const groups=['People','Time & leave','HR operations','Payroll','Reports','Legacy delivery'];
 function groupFor(url:string){
   if(/report|coverage|recorded-birthdays|first-recorded-joiners|population-review|leave-utilization|department-workforce|performance-results/.test(url))return 'Reports';
   if(/payroll/.test(url))return 'Payroll';
   if(/attendance|daily-work|leave/.test(url))return 'Time & leave';
-  if(/projects|kanban|admin\/tasks/.test(url))return 'Projects';
-  if(/clients|leads/.test(url))return 'Clients & leads';
+  if(/projects|kanban|admin\/tasks/.test(url))return 'Legacy delivery';
+  if(/clients|leads/.test(url))return 'Legacy delivery';
   if(/hr-tasks|hr-task|hr-letters|documents|policies|reviews|onboarding|offboarding/.test(url))return 'HR operations';
   return 'People';
 }
@@ -287,10 +287,15 @@ export function AdminSidebar({...props}:React.ComponentProps<typeof Sidebar>){
  const pathname=usePathname(),{user,logout,refreshProfile}=useAuth(),router=useRouter(),{setOpenMobile}=useSidebar(),[search,setSearch]=useState('');
  useEffect(()=>{if(user?.id)refreshProfile?.();},[user?.id,refreshProfile]);
  const activeUrl=navigation.filter(item=>pathname===item.url||pathname.startsWith(item.url+'/')).sort((a,b)=>b.url.length-a.url.length)[0]?.url;
- const sections=useMemo(()=>groups.map(title=>({title,items:navigation.filter(item=>item.url!=='/admin/dashboard'&&groupFor(item.url)===title&&(!search.trim()||(item.title+' '+title).toLowerCase().includes(search.trim().toLowerCase())))})).filter(group=>group.items.length),[search]);
+ const sections=useMemo(()=>groups.map(title=>({title,items:navigation.filter(item=>item.url!=='/admin/dashboard'&&!['/admin/clients/add','/admin/projects/add','/admin/tasks/add'].includes(item.url)&&groupFor(item.url)===title&&(!search.trim()||(item.title+' '+title).toLowerCase().includes(search.trim().toLowerCase())))})).filter(group=>group.items.length),[search]);
  return <Sidebar collapsible="icon" className="workspace-sidebar" {...props}>
   <SidebarHeader className="workspace-brand"><SidebarMenu><SidebarMenuItem><SidebarMenuButton size="lg" asChild><Link prefetch={false} href="/admin/dashboard" onClick={()=>setOpenMobile(false)}><span className="workspace-brand-mark"><Building2 size={21}/></span><span className="grid flex-1 text-left"><strong>HRM</strong><span className="workspace-brand-caption">People & operations</span></span></Link></SidebarMenuButton></SidebarMenuItem></SidebarMenu></SidebarHeader>
-  <SidebarContent><div className="workspace-nav-search group-data-[collapsible=icon]:hidden"><Search size={15}/><input aria-label="Search navigation" placeholder="Find a page…" value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button onClick={()=>setSearch('')} aria-label="Clear navigation search">×</button>}</div>
+  <SidebarContent>
+      <nav className="mx-3 mt-3 grid gap-2 rounded-xl border p-3 text-sm group-data-[collapsible=icon]:hidden" aria-label="Anka workspaces">
+       <strong>Anka People</strong>
+       <a href="https://anka-os.vercel.app/" target="_blank" rel="noreferrer">Project Work &amp; Sales ↗</a>
+       <a href="https://anka-diversify-os-production.up.railway.app/" target="_blank" rel="noreferrer">Diversify ↗</a>
+      </nav><div className="workspace-nav-search group-data-[collapsible=icon]:hidden"><Search size={15}/><input aria-label="Search navigation" placeholder="Find a page…" value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button onClick={()=>setSearch('')} aria-label="Clear navigation search">×</button>}</div>
    <SidebarGroup className="workspace-nav"><SidebarGroupContent><SidebarMenu><SidebarMenuItem><SidebarMenuButton asChild isActive={pathname==='/admin/dashboard'} tooltip="Dashboard"><Link prefetch={false} href="/admin/dashboard" onClick={()=>setOpenMobile(false)}><Home/><span>Dashboard</span></Link></SidebarMenuButton></SidebarMenuItem></SidebarMenu>
     <p className="workspace-nav-label group-data-[collapsible=icon]:hidden">Workspace</p>
     <SidebarMenu>{sections.map(group=>{const GroupIcon=groupIcons[group.title];return <Collapsible key={group.title+':'+(search?'search':'browse')} defaultOpen={!!search||group.items.some(item=>item.url===activeUrl)} className="group/nav-section"><SidebarMenuItem><CollapsibleTrigger asChild><SidebarMenuButton tooltip={group.title}><GroupIcon/><span>{group.title}</span><ChevronRight className="ml-auto transition-transform group-data-[state=open]/nav-section:rotate-90"/></SidebarMenuButton></CollapsibleTrigger><CollapsibleContent><SidebarMenuSub>{group.items.map(item=><SidebarMenuSubItem key={item.url}><SidebarMenuSubButton asChild isActive={activeUrl===item.url}><Link prefetch={false} href={item.url} onClick={()=>setOpenMobile(false)}><span>{item.title.trim()}</span></Link></SidebarMenuSubButton></SidebarMenuSubItem>)}</SidebarMenuSub></CollapsibleContent></SidebarMenuItem></Collapsible>;})}</SidebarMenu>

@@ -638,3 +638,11 @@ export const getEmployeeAccountSummary = async (): Promise<EmployeeAccountSummar
   if (!result.success || !result.data) throw new Error("Account summary unavailable");
   return result.data;
 };
+
+export async function resendEmployeeInvite(id:number):Promise<string> {
+  const token=getAuthToken()
+  if(!token) throw Error("Sign in required")
+  const res=await fetch(getApiUrl('auth/invite-employee/'+id+'/resend'),{method:"POST",headers:{Authorization:'Bearer '+token}})
+  if(!res.ok) throw Error("Review invitation")
+  return (await res.json()).delivery
+}

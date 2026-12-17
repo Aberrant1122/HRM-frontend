@@ -1,4 +1,5 @@
 "use client";
+import {PayCoverage} from "@/components/people-summary"
 import {payrollCurrencyTotals} from '@/lib/payroll-currency-totals';
 
 import { useState, useEffect, useCallback } from "react";
@@ -240,7 +241,8 @@ export default function PayrollPeriodDetailsPage() {
                             <ArrowLeft className="h-4 w-4" />
                         </Button>
                         <div className="min-w-0">
-                            <h1 className="text-xl sm:text-2xl font-bold tracking-tight truncate">{period.name}</h1>
+                            <PayCoverage id={period.id}/>
+<h1 className="text-xl sm:text-2xl font-bold tracking-tight truncate">{period.name}</h1>
                             <p className="text-muted-foreground text-sm">
                                 Period: {new Date(period.start_date).toLocaleDateString()} to {new Date(period.end_date).toLocaleDateString()}
                             </p>

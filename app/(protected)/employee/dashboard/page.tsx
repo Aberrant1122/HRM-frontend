@@ -1,4 +1,5 @@
 "use client";
+import {WorkSummary} from "@/components/people-summary"
 import { Clock, Calendar, User, Loader2, FileText } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -93,7 +94,8 @@ export default function EmployeeDashboard() {
           </p>
         </div>
 
-        {/* Quick Stats */}
+        <WorkSummary/>
+{/* Quick Stats */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

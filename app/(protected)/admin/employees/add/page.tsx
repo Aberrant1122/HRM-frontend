@@ -23,6 +23,7 @@ import { employeeFormSchema } from "@/lib/validations/employee.schema";
 
 export default function AddEmployeePage() {
   const [isLoading, setIsLoading] = useState(false);
+  const [delivery, setDelivery] = useState<string>("unknown");
   const [success, setSuccess] = useState(false);
   const [formErrors, setFormErrors] = useState<
     Record<string, { message: string }>
@@ -35,12 +36,7 @@ export default function AddEmployeePage() {
   const handleInputChange = (field: string, value: string | number) => {
     setFormData((prev) => ({
       ...prev,
-      [field]:
-        field === "salary" && typeof value === "string"
-          ? value === ""
-            ? ""
-            : parseInt(value, 10) || 0
-          : value,
+      [field]: value,
     }));
 
     // Clear field error when user starts typing
@@ -99,7 +95,6 @@ export default function AddEmployeePage() {
       "fullName",
       "email",
       "contactNumber",
-      "cnic",
       "department",
       "position",
       "startDate",
@@ -151,7 +146,7 @@ export default function AddEmployeePage() {
         address: formData.address,
         dob: formData.dob
           ? new Date(formData.dob).toISOString()
-          : new Date().toISOString(),
+          : "",
         startDate: formData.startDate
           ? new Date(formData.startDate).toISOString()
           : new Date().toISOString(),
@@ -161,7 +156,7 @@ export default function AddEmployeePage() {
           ? new Date(formData.probationEndDate).toISOString()
           : "",
         employmentStatus: formData.employmentType,
-        salary: formData.salary ? parseInt(formData.salary as string) : 0,
+        salary: formData.salary === "" ? null : Number(formData.salary),
         designation: formData.position,
         team: formData.team || "",
       };
@@ -170,6 +165,7 @@ export default function AddEmployeePage() {
 
       if (result) {
         setCreatedUserId(result.userId);
+        setDelivery(result.delivery ?? "unknown");
         // Upload attachments if any
         if (formData.attachments && formData.attachments.length > 0) {
           try {
@@ -219,6 +215,7 @@ export default function AddEmployeePage() {
         />
         <div className="flex flex-1 flex-col gap-4 p-4">
           <FormSuccess
+            userId={createdUserId!} delivery={delivery} onDelivery={setDelivery}
             employeeName={formData.fullName}
             onAddAnother={handleAddAnother}
           />

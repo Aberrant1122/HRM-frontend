@@ -86,7 +86,7 @@ export function PersonalInformationForm({
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="cnic">CNIC *</Label>
+            <Label htmlFor="cnic">CNIC (optional)</Label>
             <Input
               id="cnic"
               value={formData.cnic}

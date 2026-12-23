@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import type { LoginResponse } from "@/lib/types/auth.types";
 import { useRouter } from "next/navigation";
 
 type UserType = {
@@ -86,13 +87,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []); // Empty dependency array - run once on mount
 
-  const login = (userData: UserType) => {
+  const saveSession = (userData: UserType) => {
     setUser(userData);
     if (typeof window !== "undefined") {
       localStorage.setItem("token", userData.token || "");
       localStorage.setItem("user", JSON.stringify(userData));
     }
+  };
 
+  // A draft may only be resumed by its current owner after a fresh HRM login.
+  const resumeSession = ({ user: account, token }: LoginResponse) => {
+    if (
+      !user?.id || !account?.id || !token ||
+      String(account.id) !== String(user.id) ||
+      account.role !== user.role || account.status !== "active" ||
+      localStorage.getItem("token") !== user.token
+    ) return false;
+    saveSession({ id: String(account.id), email: account.email, fullName: account.fullName,
+      role: account.role, token });
+    return true;
+  };
+
+  const login = (userData: UserType) => {
+    saveSession(userData);
     const role = (userData.role || "employee").toString().toLowerCase();
 
     if (role === "admin") {
@@ -127,7 +144,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return (
     <AuthContext.Provider value={{ 
       user, 
-      login, 
+      login,
+      resumeSession,
       logout, 
       refreshProfile, 
       token: user?.token 

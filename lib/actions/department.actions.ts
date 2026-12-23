@@ -20,7 +20,7 @@ interface ApiResponse<T> {
 }
 
 // Get all active departments
-export async function getDepartments(): Promise<{
+export async function getDepartments(signal?: AbortSignal): Promise<{
   data?: Department[];
   error?: string;
   status?: number;
@@ -28,7 +28,7 @@ export async function getDepartments(): Promise<{
   try {
     const token = getAuthToken();
     if (!token) {
-      return { error: "No authentication token found" };
+      return { error: "Sign in again to continue.", status: 401 };
     }
 
     const response = await fetch(`${API_BASE_URL}/departments`, {
@@ -38,6 +38,7 @@ export async function getDepartments(): Promise<{
         Authorization: `Bearer ${token}`,
       },
       cache: "no-store",
+      signal,
     });
 
     if (!response.ok) {
@@ -49,9 +50,13 @@ export async function getDepartments(): Promise<{
     }
 
     const result: ApiResponse<Department[]> = await response.json();
-    return { data: result.data || [] };
+    if (!result.success || !Array.isArray(result.data) ||
+        !result.data.every(item => item && typeof item.name === "string" && item.name.trim() && item.isActive !== false)) {
+      return { error: "Invalid department list" };
+    }
+    return { data: result.data };
   } catch (error) {
-    console.error("Error fetching departments:", error);
+    if (signal?.aborted) return { error: "Cancelled" };
     return { error: "Failed to fetch departments" };
   }
 }

@@ -149,12 +149,14 @@ export const getEmployeeBankDetails = async (employeeId: number) => {
   }
 };
 
+export class InvitationSessionError extends Error {}
+
 export const inviteEmployee = async (
   employeeData: InviteEmployeeBody
 ): Promise<InviteEmployeeResponse> => {
   const token = getAuthToken();
   if (!token) {
-    throw new Error("No authentication token found");
+    throw new InvitationSessionError("Sign in again to continue.");
   }
 
   const url = getApiUrl('auth/invite-employee');
@@ -169,6 +171,7 @@ export const inviteEmployee = async (
       body: JSON.stringify(employeeData),
     });
 
+    if (response.status === 401) throw new InvitationSessionError("Sign in again to continue.");
     const responseText = await response.text();
 
     let errorData;
@@ -201,6 +204,7 @@ export const inviteEmployee = async (
 
     return errorData as InviteEmployeeResponse;
   } catch (error) {
+    if (error instanceof InvitationSessionError) throw error;
     if (error instanceof Error) {
       throw new Error(`Failed to invite employee: ${error.message}`);
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,7 +24,10 @@ import { toast } from "sonner";
 import {restoreDepartment,type Department} from "@/lib/actions/department.actions";
 import { useDepartments } from "@/hooks/use-departments";
 
+export type DepartmentAvailability = "session" | "ready" | "unavailable";
+
 interface DepartmentManagerProps {
+  onAvailability?: (state: DepartmentAvailability) => void;
   value: string;
   onValueChange: (value: string) => void;
   error?: boolean;
@@ -36,11 +39,13 @@ export function DepartmentManager({
   onValueChange,
   error = false,
   placeholder = "Select department",
+  onAvailability,
 }: DepartmentManagerProps) {
   const { 
     departments, 
     isLoading, 
-    isInitialLoading, 
+    isInitialLoading,
+    loadError,
     addDepartment, 
     deleteDepartment, 
     refreshDepartments 
@@ -50,6 +55,19 @@ export function DepartmentManager({
   const [archived,setArchived]=useState<Department|null>(null);
   const [newDepartment, setNewDepartment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const active = departments.some(dept => dept.name === value);
+  const available = !isLoading && !loadError && active;
+  useEffect(() => {
+    onAvailability?.(loadError === "session" ? "session" : available ? "ready" : "unavailable");
+  }, [onAvailability, loadError, available]);
+
+  const selectNew = (name: string) => {
+    if (!value || (onAvailability && !active)) {
+      onValueChange(name);
+      setIsManageOpen(false);
+    }
+  };
 
   const handleAddDepartment = async () => {
     if (!newDepartment.trim()) {
@@ -63,6 +81,7 @@ export function DepartmentManager({
     
     if (result.success) {
       setNewDepartment("");
+      if (result.department) selectNew(result.department.name);
       toast.success(result.message);
     } else {
       if(result.archivedDepartment)setArchived(result.archivedDepartment);
@@ -71,7 +90,23 @@ export function DepartmentManager({
     setIsSubmitting(false);
   };
 
-  const handleRestore=async()=>{if(!archived)return;setIsSubmitting(true);try{const result=await restoreDepartment(archived.id);if(result.success){await refreshDepartments();setArchived(null);setNewDepartment('');toast.success('Department restored');}else toast.error(result.error||'Restore failed');}finally{setIsSubmitting(false);}};
+  const handleRestore = async () => {
+    if (!archived) return;
+    setIsSubmitting(true);
+    try {
+      const result = await restoreDepartment(archived.id);
+      if (result.success) {
+        if (await refreshDepartments()) selectNew(archived.name);
+        setArchived(null);
+        setNewDepartment("");
+        toast.success("Department restored");
+      } else if (result.status === 401) {
+        await refreshDepartments();
+      } else toast.error(result.error || "Restore failed");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
   const handleDeleteDepartment = async (departmentId: number) => {
     const departmentToDelete = departments.find((dept) => dept.id === departmentId);
     
@@ -99,8 +134,7 @@ export function DepartmentManager({
   };
 
   const handleRefresh = async () => {
-    await refreshDepartments();
-    toast.success("Departments refreshed");
+    if (await refreshDepartments()) toast.success("Departments refreshed");
   };
 
   if (isInitialLoading) {
@@ -118,33 +152,47 @@ export function DepartmentManager({
     );
   }
 
-  return (
-    <div className="flex gap-2">
-      <Select value={value} onValueChange={onValueChange}>
-        <SelectTrigger className={`flex-1 ${error ? "border-red-500" : ""}`}>
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>
-          {departments.length === 0 ? (
-            <SelectItem value="no-departments" disabled>
-              No departments available
-            </SelectItem>
-          ) : (
-            departments.map((dept) => (
-              <SelectItem key={dept.id} value={dept.name}>
-                {dept.name}
-              </SelectItem>
-            ))
-          )}
-        </SelectContent>
-      </Select>
+  if (loadError) {
+    return (
+      <div role="alert" className="space-y-2 text-sm">
+        <p>{loadError === "session" ? "Sign in again to load departments." :
+          loadError === "denied" ? "You do not have permission to view departments. Contact an administrator." :
+          "Could not load departments. Check your connection and try again."}</p>
+        <Button type="button" variant="outline" onClick={handleRefresh} disabled={isLoading}>
+          Retry departments
+        </Button>
+      </div>
+    );
+  }
 
-      <Dialog open={isManageOpen} onOpenChange={setIsManageOpen}>
-        <DialogTrigger asChild>
-          <Button type="button" variant="outline" size="icon" title="Manage Departments">
-            <Settings className="h-4 w-4" />
-          </Button>
-        </DialogTrigger>
+  const empty = departments.length === 0;
+  return (
+    <div className="space-y-2">
+      {empty && <p role="status" className="text-sm">No active departments. Add one to continue.</p>}
+      {onAvailability && value && !active && !empty && (
+        <p role="alert" className="text-sm">This department is no longer available. Choose another.</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {!empty && (
+          <Select value={onAvailability && !active ? "" : value} onValueChange={onValueChange}>
+            <SelectTrigger id="department" className={`flex-1 ${error ? "border-red-500" : ""}`}>
+              <SelectValue placeholder={placeholder} />
+            </SelectTrigger>
+            <SelectContent>
+              {departments.map(dept => (
+                <SelectItem key={dept.id} value={dept.name}>{dept.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+        {empty && <Button type="button" variant="outline" onClick={handleRefresh} disabled={isLoading}>Retry departments</Button>}
+        <Dialog open={isManageOpen} onOpenChange={setIsManageOpen}>
+          <DialogTrigger asChild>
+            <Button type="button" variant="outline" size={empty ? "default" : "icon"}
+              aria-label={empty ? "Add department" : "Manage Departments"} title="Manage Departments" disabled={isLoading}>
+              {empty ? <><Plus className="h-4 w-4" /> Add department</> : <Settings className="h-4 w-4" />}
+            </Button>
+          </DialogTrigger>
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle>Manage Departments</DialogTitle>
@@ -236,7 +284,8 @@ export function DepartmentManager({
             </div>
           </div>
         </DialogContent>
-      </Dialog>
+        </Dialog>
+      </div>
     </div>
   );
 }

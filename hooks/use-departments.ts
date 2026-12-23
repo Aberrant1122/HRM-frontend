@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   getDepartments,
   createDepartment as apiCreateDepartment,
@@ -15,31 +15,45 @@ export function useDepartments() {
   const [isLoading, setIsLoading] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
 
-  // Load departments from API on mount
-  useEffect(() => {
-    loadDepartments();
-  }, []);
+  const [loadError, setLoadError] = useState<"session" | "denied" | "failed" | null>(null);
+  const request = useRef<AbortController | null>(null);
 
-  const loadDepartments = async () => {
-
+  const refreshDepartments = useCallback(async () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setIsLoading(true);
     try {
-      const result = await getDepartments();
-      if (result.data) {
-        setDepartments(result.data);
-      } else if (result.error) {
-        console.error("Error loading departments:", result.error);
-        // Set empty array on error
+      const result = await getDepartments(controller.signal);
+      if (controller.signal.aborted) return false;
+      if (!result.data) {
+        setLoadError(result.status === 401 ? "session" : result.status === 403 ? "denied" : "failed");
+        setDepartments([]);
+        return false;
+      }
+      setLoadError(null);
+      setDepartments(result.data);
+      return true;
+    } catch {
+      if (!controller.signal.aborted) {
+        setLoadError("failed");
         setDepartments([]);
       }
-    } catch (error) {
-      console.error("Error loading departments:", error);
-      setDepartments([]);
+      return false;
     } finally {
-      setIsInitialLoading(false);
+      if (!controller.signal.aborted) {
+        setIsInitialLoading(false);
+        setIsLoading(false);
+      }
     }
-  };
+  }, []);
 
-  const addDepartment = async (name: string, description?: string): Promise<{ success: boolean; message: string; archivedDepartment?: Department }> => {
+  useEffect(() => {
+    void refreshDepartments();
+    return () => request.current?.abort();
+  }, [refreshDepartments]);
+
+  const addDepartment = async (name: string, description?: string): Promise<{ success: boolean; message: string; department?: Department; archivedDepartment?: Department }> => {
     if (!name.trim()) {
       return { success: false, message: "Department name is required" };
     }
@@ -57,12 +71,13 @@ export function useDepartments() {
 
     try {
       const result = await apiCreateDepartment(trimmed, description?.trim());
+      if (result.status === 401) setLoadError("session");
       
       if (result.data) {
         // Add the new department to the local state
         setDepartments((prev) => [...prev, result.data!]);
         const msg = result.status === 200 ? "Department restored successfully" : "Department added successfully";
-        return { success: true, message: msg };
+        return { success: true, message: msg, department: result.data };
       } else {
         return { success: false, message: result.error || "Failed to add department", archivedDepartment:result.archivedDepartment };
       }
@@ -104,14 +119,11 @@ export function useDepartments() {
     return departments.find((dept) => dept.id === id);
   };
 
-  const refreshDepartments = async () => {
-    await loadDepartments();
-  };
-
   return {
     departments,
     isLoading,
     isInitialLoading,
+    loadError,
     addDepartment,
     deleteDepartment,
     getDepartmentByName,

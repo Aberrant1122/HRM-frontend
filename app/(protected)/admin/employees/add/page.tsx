@@ -27,6 +27,7 @@ import { employeeFormSchema } from "@/lib/validations/employee.schema";
 
 export default function AddEmployeePage() {
   const { user } = useAuth();
+  const [salesAccess, setSalesAccess] = useState(false);
   const [departmentState, setDepartmentState] = useState<DepartmentAvailability>("unavailable");
   const [isLoading, setIsLoading] = useState(false);
   const [delivery, setDelivery] = useState<string>("unknown");
@@ -40,6 +41,7 @@ export default function AddEmployeePage() {
   const [createdUserId, setCreatedUserId] = useState<number | undefined>(undefined);
 
   const handleInputChange = (field: string, value: string | number) => {
+    if (field === "department") setSalesAccess(false);
     setFormData((prev) => ({
       ...prev,
       [field]: value,
@@ -158,6 +160,7 @@ export default function AddEmployeePage() {
         fullName: formData.fullName,
         email: formData.email,
         role: "employee",
+        ...(salesAccess ? { salesAccess: true } : {}),
         cnic: formData.cnic,
         contactNumber: formData.contactNumber,
         address: formData.address,
@@ -218,6 +221,7 @@ export default function AddEmployeePage() {
 
   const handleAddAnother = () => {
     setSuccess(false);
+    setSalesAccess(false);
     setFormData({
       ...initialEmployeeFormData,
     });
@@ -300,6 +304,18 @@ export default function AddEmployeePage() {
             onInputChange={handleInputChange}
             errors={formErrors}
           />
+          {/^(sales|business development|sales (and|&) business development)$/i.test(formData.department.trim()) && (
+            <section className="space-y-2 rounded-xl border bg-white p-4">
+              <h3 className="font-semibold">Anka Sales access</h3>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={salesAccess} disabled={isLoading}
+                  onChange={event => setSalesAccess(event.target.checked)} />
+                Invite as a Sales agent · Appointment only
+              </label>
+              <p className="text-sm">Use the employee’s individual work email. One Anka invitation opens Sales. They can then open My HR to finish setup. Managers approve additional business permissions separately.</p>
+              <p className="text-sm">For an existing Sales account, leave this unchecked and verify the link from the employee profile.</p>
+            </section>
+          )}
           <EmployeeAttachmentsForm
             attachments={formData.attachments}
             onAttachmentsChange={handleAttachmentsChange}

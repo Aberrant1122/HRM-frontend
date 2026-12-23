@@ -17,11 +17,17 @@ import {
   initialEmployeeFormData,
   type InviteEmployeeBody,
 } from "@/lib/types/employee.types";
-import { inviteEmployee, uploadEmployeeAttachments } from "@/lib/actions/employee.actions";
+import { ResumeEmployeeForm } from "@/components/forms/resume-employee-form";
+import type { DepartmentAvailability } from "@/components/department-manager";
+import { useAuth } from "@/context/AuthContext";
+import { getAuthToken } from "@/lib/auth/token";
+import { InvitationSessionError, inviteEmployee, uploadEmployeeAttachments } from "@/lib/actions/employee.actions";
 import { z } from "zod";
 import { employeeFormSchema } from "@/lib/validations/employee.schema";
 
 export default function AddEmployeePage() {
+  const { user } = useAuth();
+  const [departmentState, setDepartmentState] = useState<DepartmentAvailability>("unavailable");
   const [isLoading, setIsLoading] = useState(false);
   const [delivery, setDelivery] = useState<string>("unknown");
   const [success, setSuccess] = useState(false);
@@ -87,6 +93,12 @@ export default function AddEmployeePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (isLoading) return;
+    if (!user?.token || getAuthToken() !== user.token) {
+      setDepartmentState("session");
+      return;
+    }
+
     // Clear previous errors
     setFormErrors({});
 
@@ -111,6 +123,11 @@ export default function AddEmployeePage() {
         hasErrors = true;
       }
     });
+
+    if (departmentState !== "ready") {
+      newErrors.department = { message: "Choose an active department before continuing." };
+      hasErrors = true;
+    }
 
     // Additional validation for specific fields
     if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
@@ -182,6 +199,10 @@ export default function AddEmployeePage() {
         throw new Error("Failed to add employee: No result returned");
       }
     } catch (err) {
+      if (err instanceof InvitationSessionError) {
+        setDepartmentState("session");
+        return;
+      }
       const error = err as Error;
       const errorMessage = error.message || "Failed to add employee";
 
@@ -202,6 +223,10 @@ export default function AddEmployeePage() {
     });
     setFormErrors({});
   };
+
+  if (departmentState === "session") {
+    return <ResumeEmployeeForm onResume={() => setDepartmentState("unavailable")} />;
+  }
 
   if (success) {
     return (
@@ -270,6 +295,7 @@ export default function AddEmployeePage() {
             errors={formErrors}
           />
           <WorkInformationForm
+            onDepartmentAvailability={setDepartmentState}
             formData={formData}
             onInputChange={handleInputChange}
             errors={formErrors}

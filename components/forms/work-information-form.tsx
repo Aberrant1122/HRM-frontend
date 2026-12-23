@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DepartmentManager } from "@/components/department-manager";
+import { DepartmentManager, type DepartmentAvailability } from "@/components/department-manager";
 
 const EMPLOYMENT_TYPES = [
   "permanent",
@@ -37,6 +37,7 @@ type WorkInfoFormValues = {
 };
 
 interface WorkInformationFormProps {
+  onDepartmentAvailability?: (state: DepartmentAvailability) => void;
   formData: WorkInfoFormValues;
   onInputChange: (field: string, value: string | number) => void;
   errors?: Record<string, { message?: string }>;
@@ -46,6 +47,7 @@ export function WorkInformationForm({
   formData,
   onInputChange,
   errors = {},
+  onDepartmentAvailability,
 }: WorkInformationFormProps) {
   const fieldHasError = (field: string) => !!errors[field]?.message;
 
@@ -63,6 +65,7 @@ export function WorkInformationForm({
           <div className="space-y-2">
             <Label htmlFor="department">Department *</Label>
             <DepartmentManager
+              onAvailability={onDepartmentAvailability}
               value={formData.department}
               onValueChange={(value) => onInputChange("department", value)}
               error={fieldHasError("department")}

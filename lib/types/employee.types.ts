@@ -135,6 +135,7 @@ export const initialEmployeeFormData: EmployeeFormData = {
 };
 
 export interface InviteEmployeeBody {
+  salesAccess?: boolean;
   fullName: string;
   email: string;
   role: string;
@@ -155,7 +156,7 @@ export interface InviteEmployeeBody {
 export interface InviteEmployeeResponse {
   message: string;
   userId: number;
-  delivery?: "accepted" | "failed";
+  delivery?: "accepted" | "failed" | "sales_review" | "sales_invited";
 }
 
 export interface EmployeeInfoResponse {

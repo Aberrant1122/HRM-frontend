@@ -32,7 +32,7 @@ export function FormSuccess({ employeeName, onAddAnother, delivery, userId, onDe
             <h2 className="text-xl font-semibold mb-2">
               {employeeName} · Account saved
             </h2>
-            <p role="status" className="my-4">{delivery==="accepted" ? "Email accepted by the mail service. Activation pending." : delivery==="failed" ? "Email failed. Retry without creating another employee." : "Email status unconfirmed."}</p>
+            <p role="status" className="my-4">{delivery==="sales_invited" ? "Sales invitation accepted by the mail service. Ask the employee to sign in to Sales and choose My HR to finish setup." : delivery==="sales_review" ? "Sales invitation unconfirmed. Check the employee profile and Sales team before retrying. Do not create another employee." : delivery==="accepted" ? "Email accepted by the mail service. Activation pending." : delivery==="failed" ? "Email failed. Retry without creating another employee." : "Email status unconfirmed."}</p>
             {delivery==="failed" && <Button disabled={busy} onClick={resend}>{busy?"Retrying…":"Retry invitation"}</Button>}
             {error && <p role="alert">{error}</p>}
             <div className="grid gap-2 my-4">

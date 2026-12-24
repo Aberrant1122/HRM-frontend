@@ -45,7 +45,48 @@ export function PayCoverage({id}:{id:number|string}){
  {([["Missing from payroll",d.missing],["No matching employment period",d.unmatched]] as const).map(([label,ids])=><div key={label}>{label} ({ids.length}) {ids.map(i=><Link className="underline mr-2" key={i} href={"/admin/employees/"+i}>#{i}</Link>)}</div>)}
  <small>Check employment dates and attendance before approval. This comparison does not determine eligibility or change pay.</small></>:<p>{d===undefined?"Checking…":"Coverage unavailable. Review the roster before approval."}</p>}</section>
 }
+type AccessStatus={paired:boolean,fresh:boolean,accepted:boolean,access:string}
+function SalesSetup({id}:{id:number}){
+ const [version,bump]=useState(0)
+ const d=usePrivate<AccessStatus>("/people/access/"+id+"?refresh="+version)
+ const [note,show]=useState(""),[busy,setBusy]=useState(false)
+ const [address,type]=useState("")
+ async function invite(verify=false){
+  if(busy||!window.confirm(verify?"Confirm that this employee owns the paired Sales account and work address. Allow employee sign-in from that account?":"Verify the work address and Sales role in HRM first. Invite this active employee to Anka Sales with appointment-only access?"))return
+  setBusy(true)
+  try{
+   const token=getAuthToken()
+   if(!token)throw Error()
+   const url=(process.env.NEXT_PUBLIC_BACKEND_URL||"").replace(/\/$/,"")
+   const r=await fetch(url+"/people/access/"+id,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+     body:JSON.stringify(verify?{action:"verify",address}:{action:"invite"})})
+   if(!r.ok||(await r.json()).result!==(verify?"verified":"invited"))throw Error()
+   type("");show(verify?"Work address verified. Open My HR from Sales to test sign-in.":"Invitation accepted for delivery. Confirm sign-in through My HR.")
+  }catch{show("Unconfirmed. Check for an existing account or pending invitation. Verify the employee in HRM before linking.")}
+  finally{setBusy(false);bump(v=>v+1)}
+ }
+ return <section className="space-y-2 rounded-lg border bg-white p-4">
+  <strong>Anka Sales</strong>
+  <p>{d===undefined?"Checking access…":!d?"Access status unavailable.":d.paired?
+    "Paired · "+(d.fresh?"Recent sync":"Sync pending")+" · "+(d.accepted?"HRM sign-in accepted":"Sign-in unverified")+" · "+d.access:
+    d.access==="none"?"No verified link. Check for an existing Sales account first.":"Setup status · "+d.access}</p>
+  {d?.paired&&d.access==="rep"&&<details>
+   <summary>Verify a different Sales email</summary>
+   <p>Use only after checking both identities. The address must match the existing owner-approved pairing.</p>
+   <label>Sales work email<input type="email" autoComplete="off" className="block w-full border rounded p-2" value={address} onChange={e=>type(e.target.value)} /></label>
+   <button type="button" className="underline" disabled={busy||!address.trim()} onClick={()=>invite(true)}>Confirm verified account</button>
+  </details>}
+  <div className="flex flex-wrap gap-4">
+   {d?.access==="none"&&!d.paired&&<button type="button" className="underline" disabled={busy} onClick={()=>invite()}>Invite eligible Sales agent</button>}
+   <button type="button" className="underline" disabled={busy} onClick={()=>bump(v=>v+1)}>Refresh access</button>
+  </div>
+  {note&&<p role="status">{note}</p>}
+ </section>
+}
 export function PairEmployee({id}:{id:number}){
+ return <><SalesSetup key={id} id={id}/><ManualPair key={"manual"+id} id={id}/></>
+}
+function ManualPair({id}:{id:number}){
  const [code,input]=useState(""),[status,set]=useState("")
  async function pair(){
   const token=getAuthToken()
